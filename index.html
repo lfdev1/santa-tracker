@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radar do Papai Noel — Ao Vivo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg-night: #060b19;
+      --panel-bg: rgba(15, 23, 42, 0.92);
+      --card-bg: rgba(30, 41, 59, 0.85);
+      --border: rgba(248, 250, 252, 0.16);
+      --red-santa: #dc2626;
+      --red-hover: #b91c1c;
+      --gold: #fbbf24;
+      --green-pine: #10b981;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-night);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Neve sutil em CSS */
+    .snow-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(2px 2px at 90px 140px, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(3px 3px at 160px 80px, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(2px 2px at 240px 210px, rgba(255, 255, 255, 0.7), transparent);
+      background-size: 300px 300px;
+      animation: snowfall 12s linear infinite;
+    }
+
+    @keyframes snowfall {
+      0% { background-position: 0 0; }
+      100% { background-position: 150px 300px; }
+    }
+
+    /* Barra Superior */
+    .topbar {
+      background: linear-gradient(90deg, #450a0a, #0f172a 55%, #064e3b);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 1100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      color: var(--gold);
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-status {
+      background: rgba(220, 38, 38, 0.25);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      font-size: 0.72rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-status.flying {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: currentColor;
+      border-radius: 50%;
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(1.35); }
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .controls select {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--red-santa);
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover {
+      background: var(--red-hover);
+    }
+
+    .btn-secondary {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    .btn-secondary.active {
+      background: #059669;
+      border-color: var(--green-pine);
+    }
+
+    /* Área Principal */
+    .main-container {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #map {
+      flex: 1;
+      height: 100%;
+      width: 100%;
+      background: var(--bg-night);
+    }
+
+    .night-tiles {
+      filter: invert(100%) hue-rotate(190deg) brightness(86%) contrast(96%);
+    }
+
+    /* Marcador do Trenó */
+    .sleigh-marker {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 32px;
+      filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.95));
+      transition: transform 0.5s ease;
+    }
+
+    /* Painel de Telemetria Natalina */
+    .santa-panel {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 345px;
+      max-width: calc(100% - 32px);
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 16px;
+      padding: 18px;
+      z-index: 1050;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .santa-avatar {
+      font-size: 2.2rem;
+      background: rgba(220, 38, 38, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .panel-header h2 {
+      font-size: 1.15rem;
+      color: var(--gold);
+    }
+
+    .panel-header small {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .countdown-box {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.25), rgba(16, 185, 129, 0.18));
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .countdown-box span {
+      display: block;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #fde68a;
+      margin-bottom: 4px;
+    }
+
+    .countdown-box strong {
+      font-size: 1.25rem;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gifts-counter {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .gifts-counter span {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: #6ee7b7;
+      margin-bottom: 3px;
+    }
+
+    .gifts-counter strong {
+      font-size: 1.35rem;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .telemetry-item {
+      background: var(--card-bg);
+      padding: 9px 10px;
+      border-radius: 9px;
+    }
+
+    .telemetry-item span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .telemetry-item strong {
+      font-size: 0.88rem;
+      color: var(--text-main);
+    }
+
+    /* Lista de paradas recentes */
+    .stops-box {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stops-title {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .stops-list {
+      max-height: 110px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .stop-item {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Barra Inferior */
+    .statusbar {
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+      padding: 6px 18px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 1100;
+    }
+
+    @media (max-width: 640px) {
+      .santa-panel {
+        top: auto;
+        bottom: 34px;
+        right: 10px;
+        left: 10px;
+        width: auto;
+        padding: 12px;
+      }
+      .stops-box {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="snow-overlay"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>🎅 Radar do Papai Noel</h1>
+      <span class="badge-status" id="status-badge">
+        <span class="dot"></span>
+        <span id="badge-text">POLO NORTE</span>
+      </span>
+    </div>
+
+    <div class="controls">
+      <select id="lang-select" aria-label="Idioma">
+        <option value="pt-BR">🇧🇷 PT-BR</option>
+        <option value="pt-PT">🇵🇹 PT-PT</option>
+        <option value="en-US">🇺🇸 EN-US</option>
+        <option value="en-GB">🇬🇧 EN-GB</option>
+        <option value="de">🇩🇪 DE</option>
+      </select>
+
+      <button type="button" id="btn-center" class="btn btn-secondary active">🎯 Seguir Trenó: ON</button>
+      <button type="button" id="btn-demo" class="btn">🛷 Simular Voo de Natal</button>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <div id="map"></div>
+
+    <aside class="santa-panel">
+      <div class="panel-header">
+        <div class="santa-avatar">🎅</div>
+        <div>
+          <h2 id="santa-title">Trenó do Papai Noel</h2>
+          <small id="santa-subtitle">Callsign: SANTA1 • 9 Renas Ativas</small>
+        </div>
+      </div>
+
+      <div class="countdown-box" id="countdown-box">
+        <span id="lbl-countdown">Contagem regressiva para a decolagem</span>
+        <strong id="countdown-val">--d --h --m --s</strong>
+      </div>
+
+      <div class="gifts-counter">
+        <span id="lbl-gifts">🎁 Presentes Entregues</span>
+        <strong id="gifts-val">0</strong>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="telemetry-item">
+          <span id="lbl-current">Localização Atual</span>
+          <strong id="val-current">Polo Norte</strong>
+        </div>
+        <div class="telemetry-item">
+          <span id="lbl-next">Próxima Parada</span>
+          <strong id="val-next">Provideniya, Rússia</strong>
+        </div>
+        <div class="telemetry-item">
+          <span id="lbl-altitude">Altitude</span>
+          <strong id="val-altitude">0 m (Em solo)</strong>
+        </div>
+        <div class="telemetry-item">
+          <span id="lbl-speed">Velocidade</span>
+          <strong id="val-speed">0 km/h</strong>
+        </div>
+        <div class="telemetry-item" style="grid-column: span 2;">
+          <span id="lbl-coords">Coordenadas (Lat / Lon)</span>
+          <strong id="val-coords">90.0000° N, 0.0000° E</strong>
+        </div>
+      </div>
+
+      <div class="stops-box">
+        <div class="stops-title" id="lbl-recent-stops">Últimas cidades visitadas</div>
+        <div class="stops-list" id="stops-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <span id="footer-status">Monitorando radar polar NORAD / Satélite Natalino...</span>
+    <span>Callsign: SANTA1</span>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const I18N = {
+      'pt-BR': {
+        locale: 'pt-BR',
+        appTitle: '🎅 Radar do Papai Noel',
+        pageTitle: 'Radar do Papai Noel — Ao Vivo',
+        badgeNorthPole: 'OFICINA POLO NORTE',
+        badgeFlying: 'EM VOO AO VIVO',
+        badgeDemo: 'MODO SIMULAÇÃO',
+        followOn: '🎯 Seguir Trenó: ON',
+        followOff: '🎯 Seguir Trenó: OFF',
+        demoStart: '🛷 Simular Voo de Natal',
+        demoStop: '⏹️ Voltar ao Tempo Real',
+        santaTitle: 'Trenó do Papai Noel',
+        santaSubtitle: 'Indicativo: SANTA1 • 9 Renas Ativas',
+        countdownLabel: 'Decolagem na Véspera de Natal',
+        countdownFlying: 'Voo de Natal em andamento!',
+        giftsLabel: '🎁 Presentes Entregues',
+        currentLabel: 'Localização Atual',
+        nextLabel: 'Próxima Parada',
+        altitudeLabel: 'Altitude',
+        speedLabel: 'Velocidade',
+        coordsLabel: 'Coordenadas (Lat / Lon)',
+        recentStops: 'Últimas paradas na rota',
+        onGround: '0 m (Preparando trenó)',
+        northPole: 'Oficina do Polo Norte',
+        footerPrep: 'Renas alimentadas com cenouras mágicas. Aguardando janela de lançamento.',
+        footerFlying: 'Sinal de satélite captado! O trenó está cruzando os céus agora.'
+      },
+      'pt-PT': {
+        locale: 'pt-PT',
+        appTitle: '🎅 Radar do Pai Natal',
+        pageTitle: 'Radar do Pai Natal — Em Direto',
+        badgeNorthPole: 'OFICINA POLO NORTE',
+        badgeFlying: 'EM VOO EM DIRETO',
+        badgeDemo: 'MODO SIMULAÇÃO',
+        followOn: '🎯 Seguir Trenó: LIGADO',
+        followOff: '🎯 Seguir Trenó: DESLIGADO',
+        demoStart: '🛷 Simular Voo de Natal',
+        demoStop: '⏹️ Voltar ao Tempo Real',
+        santaTitle: 'Trenó do Pai Natal',
+        santaSubtitle: 'Indicativo: SANTA1 • 9 Renas Ativas',
+        countdownLabel: 'Descolagem na Véspera de Natal',
+        countdownFlying: 'Voo de Natal a decorrer!',
+        giftsLabel: '🎁 Presentes Entregues',
+        currentLabel: 'Localização Atual',
+        nextLabel: 'Próxima Paragem',
+        altitudeLabel: 'Altitude',
+        speedLabel: 'Velocidade',
+        coordsLabel: 'Coordenadas (Lat / Lon)',
+        recentStops: 'Últimas paragens na rota',
+        onGround: '0 m (A preparar trenó)',
+        northPole: 'Oficina do Polo Norte',
+        footerPrep: 'Renas prontas na pista polar. A aguardar hora de descolagem.',
+        footerFlying: 'Sinal de satélite captado! O trenó está a cruzar os céus agora.'
+      },
+      'en-US': {
+        locale: 'en-US',
+        appTitle: '🎅 Santa Tracker Live',
+        pageTitle: 'Santa Tracker — Live Radar',
+        badgeNorthPole: 'NORTH POLE WORKSHOP',
+        badgeFlying: 'LIVE IN FLIGHT',
+        badgeDemo: 'SIMULATION MODE',
+        followOn: '🎯 Follow Sleigh: ON',
+        followOff: '🎯 Follow Sleigh: OFF',
+        demoStart: '🛷 Simulate Christmas Flight',
+        demoStop: '⏹️ Back to Live Time',
+        santaTitle: "Santa's Sleigh",
+        santaSubtitle: 'Callsign: SANTA1 • 9 Reindeer Active',
+        countdownLabel: 'Countdown to Christmas Eve Takeoff',
+        countdownFlying: 'Christmas Flight Underway!',
+        giftsLabel: '🎁 Gifts Delivered',
+        currentLabel: 'Current Location',
+        nextLabel: 'Next Stop',
+        altitudeLabel: 'Altitude',
+        speedLabel: 'Speed',
+        coordsLabel: 'Coordinates (Lat / Lon)',
+        recentStops: 'Recent stops along route',
+        onGround: '0 ft (Pre-flight check)',
+        northPole: 'North Pole Workshop',
+        footerPrep: 'Reindeer fueled with magic carrots. Awaiting launch window.',
+        footerFlying: 'Satellite lock confirmed! Santa is flying across the globe.'
+      },
+      'en-GB': {
+        locale: 'en-GB',
+        appTitle: '🎅 Father Christmas Tracker',
+        pageTitle: 'Father Christmas Tracker — Live',
+        badgeNorthPole: 'NORTH POLE WORKSHOP',
+        badgeFlying: 'LIVE IN FLIGHT',
+        badgeDemo: 'SIMULATION MODE',
+        followOn: '🎯 Follow Sleigh: ON',
+        followOff: '🎯 Follow Sleigh: OFF',
+        demoStart: '🛷 Simulate Christmas Flight',
+        demoStop: '⏹️ Back to Live Time',
+        santaTitle: "Father Christmas's Sleigh",
+        santaSubtitle: 'Callsign: SANTA1 • 9 Reindeer Active',
+        countdownLabel: 'Countdown to Christmas Eve Takeoff',
+        countdownFlying: 'Christmas Flight Underway!',
+        giftsLabel: '🎁 Presents Delivered',
+        currentLabel: 'Current Location',
+        nextLabel: 'Next Stop',
+        altitudeLabel: 'Altitude',
+        speedLabel: 'Speed',
+        coordsLabel: 'Coordinates (Lat / Lon)',
+        recentStops: 'Recent stops along route',
+        onGround: '0 ft (Pre-flight check)',
+        northPole: 'North Pole Workshop',
+        footerPrep: 'Reindeer ready on the polar runway. Awaiting launch window.',
+        footerFlying: 'Satellite lock confirmed! The sleigh is crossing the skies.'
+      },
+      'de': {
+        locale: 'de-DE',
+        appTitle: '🎅 Weihnachtsmann-Radar',
+        pageTitle: 'Weihnachtsmann-Radar — Live',
+        badgeNorthPole: 'NORDPOL-WERKSTATT',
+        badgeFlying: 'LIVE IM FLUG',
+        badgeDemo: 'SIMULATIONSMODUS',
+        followOn: '🎯 Schlitten folgen: EIN',
+        followOff: '🎯 Schlitten folgen: AUS',
+        demoStart: '🛷 Weihnachtsflug simulieren',
+        demoStop: '⏹️ Zurück zur Echtzeit',
+        santaTitle: 'Schlitten des Weihnachtsmanns',
+        santaSubtitle: 'Rufzeichen: SANTA1 • 9 Rentiere aktiv',
+        countdownLabel: 'Countdown bis zum Start an Heiligabend',
+        countdownFlying: 'Weihnachtsflug läuft!',
+        giftsLabel: '🎁 Zugestellte Geschenke',
+        currentLabel: 'Aktueller Standort',
+        nextLabel: 'Nächster Halt',
+        altitudeLabel: 'Flughöhe',
+        speedLabel: 'Geschwindigkeit',
+        coordsLabel: 'Koordinaten (Lat / Lon)',
+        recentStops: 'Letzte Stationen der Route',
+        onGround: '0 m (Startvorbereitung)',
+        northPole: 'Nordpol-Werkstatt',
+        footerPrep: 'Rentiere sind bereit. Warte auf das Startfenster an Heiligabend.',
+        footerFlying: 'Satellitensignal erfasst! Der Schlitten ist weltweit unterwegs.'
+      }
+    };
+
+    // Rota mundial seguindo os fusos horários (do Pacífico até as Américas)
+    const ROUTE_STOPS = [
+      { name: 'Polo Norte', lat: 84.0, lon: 0.0, gifts: 0 },
+      { name: 'Provideniya, Rússia', lat: 64.42, lon: -173.23, gifts: 4200000 },
+      { name: 'Auckland, Nova Zelândia', lat: -36.85, lon: 174.76, gifts: 148000000 },
+      { name: 'Sydney, Austrália', lat: -33.86, lon: 151.20, gifts: 390000000 },
+      { name: 'Tóquio, Japão', lat: 35.67, lon: 139.65, gifts: 980000000 },
+      { name: 'Seul, Coreia do Sul', lat: 37.56, lon: 126.97, gifts: 1250000000 },
+      { name: 'Pequim, China', lat: 39.90, lon: 116.40, gifts: 2100000000 },
+      { name: 'Singapura', lat: 1.35, lon: 103.81, gifts: 2650000000 },
+      { name: 'Nova Délhi, Índia', lat: 28.61, lon: 77.20, gifts: 3520000000 },
+      { name: 'Dubai, Emirados Árabes', lat: 25.20, lon: 55.27, gifts: 3980000000 },
+      { name: 'Moscou, Rússia', lat: 55.75, lon: 37.61, gifts: 4410000000 },
+      { name: 'Atenas, Grécia', lat: 37.98, lon: 23.72, gifts: 4720000000 },
+      { name: 'Berlim, Alemanha', lat: 52.52, lon: 13.40, gifts: 5150000000 },
+      { name: 'Paris, França', lat: 48.85, lon: 2.35, gifts: 5490000000 },
+      { name: 'Londres, Reino Unido', lat: 51.50, lon: -0.12, gifts: 5830000000 },
+      { name: 'Lisboa, Portugal', lat: 38.72, lon: -9.13, gifts: 6080000000 },
+      { name: 'São Gonçalo / Rio de Janeiro, Brasil', lat: -22.82, lon: -43.05, gifts: 6690000000 },
+      { name: 'São Paulo, Brasil', lat: -23.55, lon: -46.63, gifts: 6950000000 },
+      { name: 'Buenos Aires, Argentina', lat: -34.60, lon: -58.38, gifts: 7210000000 },
+      { name: 'Nova York, EUA', lat: 40.71, lon: -74.00, gifts: 7680000000 },
+      { name: 'Cidade do México, México', lat: 19.43, lon: -99.13, gifts: 7940000000 },
+      { name: 'Los Angeles, EUA', lat: 34.05, lon: -118.24, gifts: 8190000000 },
+      { name: 'Honolulu, Havaí', lat: 21.30, lon: -157.85, gifts: 8450000000 },
+      { name: 'Polo Norte', lat: 84.0, lon: 0.0, gifts: 8500000000 }
+    ];
+
+    const map = L.map('map', { worldCopyJump: true }).setView([72, 0], 3);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 16,
+      className: 'night-tiles'
+    }).addTo(map);
+
+    const sleighIcon = L.divIcon({
+      className: '',
+      html: '<div class="sleigh-marker">🛷</div>',
+      iconSize: [36, 36],
+      iconAnchor: [18, 18]
+    });
+
+    const sleighMarker = L.marker([ROUTE_STOPS[0].lat, ROUTE_STOPS[0].lon], { icon: sleighIcon }).addTo(map);
+    const trailPolyline = L.polyline([], {
+      color: '#fbbf24',
+      weight: 3.5,
+      opacity: 0.85,
+      dashArray: '8, 6'
+    }).addTo(map);
+
+    // Marca pontos das cidades no mapa
+    ROUTE_STOPS.slice(1, -1).forEach(stop => {
+      L.circleMarker([stop.lat, stop.lon], {
+        radius: 4,
+        color: '#ef4444',
+        fillColor: '#fbbf24',
+        fillOpacity: 0.9,
+        weight: 1.5
+      })
+        .bindTooltip(`🎄 ${stop.name}`)
+        .addTo(map);
+    });
+
+    const langSelect = document.getElementById('lang-select');
+    const btnCenter = document.getElementById('btn-center');
+    const btnDemo = document.getElementById('btn-demo');
+
+    let followSleigh = true;
+    let demoMode = false;
+    let demoProgress = 0; // 0.0 a 1.0 ao longo da rota completa
+
+    function t() {
+      return I18N[langSelect.value] || I18N['pt-BR'];
+    }
+
+    function applyTranslations() {
+      const lang = t();
+      document.documentElement.lang = langSelect.value;
+      document.title = lang.pageTitle;
+      document.querySelector('.brand h1').textContent = lang.appTitle;
+      btnCenter.textContent = followSleigh ? lang.followOn : lang.followOff;
+      btnDemo.textContent = demoMode ? lang.demoStop : lang.demoStart;
+      document.getElementById('santa-title').textContent = lang.santaTitle;
+      document.getElementById('santa-subtitle').textContent = lang.santaSubtitle;
+      document.getElementById('lbl-gifts').textContent = lang.giftsLabel;
+      document.getElementById('lbl-current').textContent = lang.currentLabel;
+      document.getElementById('lbl-next').textContent = lang.nextLabel;
+      document.getElementById('lbl-altitude').textContent = lang.altitudeLabel;
+      document.getElementById('lbl-speed').textContent = lang.speedLabel;
+      document.getElementById('lbl-coords').textContent = lang.coordsLabel;
+      document.getElementById('lbl-recent-stops').textContent = lang.recentStops;
+    }
+
+    function getChristmasWindow(now) {
+      const year = now.getFullYear();
+      // Decolagem: 24 de dezembro às 10:00 UTC (22:00 em Kiribati/Pacífico)
+      let start = new Date(Date.UTC(year, 11, 24, 10, 0, 0));
+      let end = new Date(Date.UTC(year, 11, 25, 11, 0, 0));
+
+      if (now > end) {
+        start = new Date(Date.UTC(year + 1, 11, 24, 10, 0, 0));
+        end = new Date(Date.UTC(year + 1, 11, 25, 11, 0, 0));
+      }
+      return { start, end };
+    }
+
+    function formatCountdown(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const minutes = Math.floor((totalSec % 3600) / 60);
+      const seconds = totalSec % 60;
+      return `${days}d ${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+    }
+
+    function interpolateRoute(progress) {
+      const clamped = Math.max(0, Math.min(0.9999, progress));
+      const totalSegments = ROUTE_STOPS.length - 1;
+      const exactPos = clamped * totalSegments;
+      const segIndex = Math.floor(exactPos);
+      const segFraction = exactPos - segIndex;
+
+      const from = ROUTE_STOPS[segIndex];
+      const to = ROUTE_STOPS[segIndex + 1];
+
+      const lat = from.lat + (to.lat - from.lat) * segFraction;
+      const lon = from.lon + (to.lon - from.lon) * segFraction;
+      const gifts = Math.round(from.gifts + (to.gifts - from.gifts) * segFraction);
+
+      const visited = ROUTE_STOPS.slice(0, segIndex + 1);
+      const trailCoords = visited.map(s => [s.lat, s.lon]);
+      trailCoords.push([lat, lon]);
+
+      return {
+        lat,
+        lon,
+        gifts,
+        currentStop: from,
+        nextStop: to,
+        visited,
+        trailCoords
+      };
+    }
+
+    function updateTracker() {
+      const lang = t();
+      const now = new Date();
+      const { start, end } = getChristmasWindow(now);
+
+      const isRealChristmasFlight = now >= start && now <= end;
+      const isFlying = demoMode || isRealChristmasFlight;
+
+      const badge = document.getElementById('status-badge');
+      const badgeText = document.getElementById('badge-text');
+
+      if (!isFlying) {
+        // Estado antes da véspera de Natal: Polo Norte + Contagem Regressiva
+        badge.classList.remove('flying');
+        badgeText.textContent = lang.badgeNorthPole;
+        document.getElementById('lbl-countdown').textContent = lang.countdownLabel;
+        document.getElementById('countdown-val').textContent = formatCountdown(start - now);
+
+        const np = ROUTE_STOPS[0];
+        sleighMarker.setLatLng([np.lat, np.lon]);
+        trailPolyline.setLatLngs([]);
+
+        document.getElementById('gifts-val').textContent = '0';
+        document.getElementById('val-current').textContent = lang.northPole;
+        document.getElementById('val-next').textContent = ROUTE_STOPS[1].name;
+        document.getElementById('val-altitude').textContent = lang.onGround;
+        document.getElementById('val-speed').textContent = '0 km/h';
+        document.getElementById('val-coords').textContent = `${np.lat.toFixed(4)}° N, ${np.lon.toFixed(4)}° E`;
+        document.getElementById('footer-status').textContent = lang.footerPrep;
+        document.getElementById('stops-list').innerHTML = '';
+
+        if (followSleigh) {
+          map.setView([75, 0], 3);
+        }
+        return;
+      }
+
+      // Estado em Voo (Tempo Real no Natal ou Modo Simulação)
+      badge.classList.add('flying');
+      badgeText.textContent = demoMode ? lang.badgeDemo : lang.badgeFlying;
+      document.getElementById('lbl-countdown').textContent = lang.countdownFlying;
+      document.getElementById('countdown-val').textContent = '🎄 24–25 DEC';
+
+      let progress;
+      if (demoMode) {
+        demoProgress += 0.0022;
+        if (demoProgress >= 1) demoProgress = 0;
+        progress = demoProgress;
+      } else {
+        progress = (now - start) / (end - start);
+      }
+
+      const state = interpolateRoute(progress);
+      sleighMarker.setLatLng([state.lat, state.lon]);
+      trailPolyline.setLatLngs(state.trailCoords);
+
+      // Variação realista de altitude e velocidade supersônica do trenó
+      const altMeters = 11800 + Math.round(Math.sin(Date.now() / 1500) * 350);
+      const speedKmh = 4850 + Math.round(Math.cos(Date.now() / 1200) * 140);
+
+      document.getElementById('gifts-val').textContent = state.gifts.toLocaleString(lang.locale);
+      document.getElementById('val-current').textContent = state.currentStop.name;
+      document.getElementById('val-next').textContent = state.nextStop.name;
+      document.getElementById('val-altitude').textContent = `${altMeters.toLocaleString(lang.locale)} m`;
+      document.getElementById('val-speed').textContent = `${speedKmh.toLocaleString(lang.locale)} km/h`;
+
+      const latDir = state.lat >= 0 ? 'N' : 'S';
+      const lonDir = state.lon >= 0 ? 'E' : 'W';
+      document.getElementById('val-coords').textContent = `${Math.abs(state.lat).toFixed(4)}° ${latDir}, ${Math.abs(state.lon).toFixed(4)}° ${lonDir}`;
+      document.getElementById('footer-status').textContent = lang.footerFlying;
+
+      // Renderiza últimas paradas
+      const recent = state.visited.slice(-4).reverse();
+      document.getElementById('stops-list').innerHTML = recent
+        .map(s => `
+          <div class="stop-item">
+            <span>🎄 ${s.name}</span>
+            <strong style="color:#6ee7b7;">✓</strong>
+          </div>
+        `)
+        .join('');
+
+      if (followSleigh) {
+        map.panTo([state.lat, state.lon], { animate: true, duration: 0.8 });
+      }
+    }
+
+    langSelect.addEventListener('change', () => {
+      applyTranslations();
+      updateTracker();
+    });
+
+    btnCenter.addEventListener('click', () => {
+      followSleigh = !followSleigh;
+      btnCenter.classList.toggle('active', followSleigh);
+      applyTranslations();
+      if (followSleigh) {
+        const pos = sleighMarker.getLatLng();
+        map.setView(pos, demoMode ? 4 : 3);
+      }
+    });
+
+    btnDemo.addEventListener('click', () => {
+      demoMode = !demoMode;
+      if (demoMode) {
+        demoProgress = 0.04;
+        followSleigh = true;
+        btnCenter.classList.add('active');
+        map.setZoom(4);
+      }
+      applyTranslations();
+      updateTracker();
+    });
+
+    applyTranslations();
+    updateTracker();
+    setInterval(updateTracker, 1000);
+  </script>
+</body>
+</html>
