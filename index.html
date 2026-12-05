@@ -44,9 +44,10 @@
       border-bottom: 1px solid var(--border);
       padding: 10px 16px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       z-index: 1000;
       flex-shrink: 0;
     }
@@ -76,8 +77,9 @@
 
     .top-controls {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     select, .btn-top {
@@ -86,7 +88,7 @@
       color: var(--text-main);
       padding: 7px 10px;
       border-radius: 8px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
       outline: none;
@@ -105,7 +107,7 @@
     .main-layout {
       flex: 1;
       display: grid;
-      grid-template-columns: 350px 1fr;
+      grid-template-columns: 360px 1fr;
       position: relative;
       overflow: hidden;
     }
@@ -116,7 +118,7 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
       overflow-y: auto;
       z-index: 900;
     }
@@ -133,22 +135,21 @@
       background: #070b14;
     }
 
-    /* Deixa os tiles gratuitos do OpenStreetMap em modo escuro noturno */
     .dark-osm-tiles {
       filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);
     }
 
     .countdown-box {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(251, 191, 36, 0.12));
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.22), rgba(251, 191, 36, 0.14));
       border: 1px solid rgba(251, 191, 36, 0.35);
       border-radius: 14px;
-      padding: 14px;
+      padding: 13px;
       text-align: center;
     }
 
     .countdown-box small {
       display: block;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--gold);
       text-transform: uppercase;
       font-weight: 700;
@@ -157,10 +158,25 @@
     }
 
     .countdown-digits {
-      font-size: 1.35rem;
+      font-size: 1.32rem;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       color: #fff;
+    }
+
+    .progress-bar-wrap {
+      margin-top: 8px;
+      background: rgba(0, 0, 0, 0.45);
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--red), var(--gold), var(--green));
+      transition: width 0.4s ease;
     }
 
     .stats-grid {
@@ -178,14 +194,14 @@
 
     .stat-card span {
       display: block;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       color: var(--text-muted);
       text-transform: uppercase;
       margin-bottom: 3px;
     }
 
     .stat-card strong {
-      font-size: 0.96rem;
+      font-size: 0.94rem;
       color: var(--cyan);
       font-variant-numeric: tabular-nums;
     }
@@ -196,7 +212,7 @@
       border: none;
       padding: 11px;
       border-radius: 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
       width: 100%;
@@ -209,8 +225,8 @@
     .stops-list {
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      max-height: 210px;
+      gap: 6px;
+      max-height: 220px;
       overflow-y: auto;
     }
 
@@ -221,7 +237,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
     }
 
     .stop-item.current {
@@ -242,18 +258,18 @@
         border-right: none;
         border: 1px solid var(--border);
         border-radius: 16px;
-        padding: 12px;
-        gap: 10px;
-        max-height: 44dvh;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+        padding: 11px;
+        gap: 9px;
+        max-height: 45dvh;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
       }
 
       .countdown-box {
-        padding: 9px;
+        padding: 8px;
       }
 
       .countdown-digits {
-        font-size: 1.1rem;
+        font-size: 1.05rem;
       }
 
       .stops-section {
@@ -264,7 +280,7 @@
     .santa-marker {
       font-size: 32px;
       line-height: 1;
-      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.9));
+      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.95));
       transform: translate(-4px, -4px);
     }
   </style>
@@ -279,6 +295,11 @@
 
     <div class="top-controls">
       <button type="button" id="btn-sim" class="btn-top btn-sim">🚀 Simular Voo</button>
+      <select id="speed-select" aria-label="Velocidade da Simulação" title="Ritmo da viagem de 25 horas">
+        <option value="1">⏱️ 1x (25h Reais)</option>
+        <option value="60" selected>⏩ 60x (25 min)</option>
+        <option value="150">⚡ 150x (10 min)</option>
+      </select>
       <select id="lang-select" aria-label="Idioma">
         <option value="pt-BR">🇧🇷 PT-BR</option>
         <option value="pt-PT">🇵🇹 PT-PT</option>
@@ -292,8 +313,11 @@
   <main class="main-layout">
     <aside class="sidebar">
       <div class="countdown-box">
-        <small id="lbl-countdown">Contagem para o Natal</small>
+        <small id="lbl-countdown">Contagem para a Decolagem (24 Dez • 10:00 UTC)</small>
         <div class="countdown-digits" id="val-countdown">--d --h --m --s</div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="flight-progress"></div>
+        </div>
       </div>
 
       <div class="stats-grid">
@@ -303,23 +327,23 @@
         </div>
         <div class="stat-card">
           <span id="lbl-next">Próxima Parada</span>
-          <strong id="val-next">Auckland, NZ</strong>
+          <strong id="val-next">Provideniya, RU</strong>
         </div>
         <div class="stat-card">
           <span id="lbl-gifts">Presentes Entregues</span>
           <strong id="val-gifts" style="color:var(--green);">0</strong>
         </div>
         <div class="stat-card">
-          <span id="lbl-speed">Velocidade</span>
-          <strong id="val-speed">0 km/h</strong>
+          <span id="lbl-eta">Tempo de Voo (25h)</span>
+          <strong id="val-eta">00h 00m / 25h</strong>
         </div>
       </div>
 
       <button type="button" id="btn-center" class="btn-center">🎯 Centralizar no Trenó</button>
 
       <div class="stops-section">
-        <div style="font-size:0.78rem; color:var(--text-muted); font-weight:700; margin-bottom:6px; text-transform:uppercase;" id="lbl-route">
-          Rota Mundial
+        <div style="font-size:0.76rem; color:var(--text-muted); font-weight:700; margin-bottom:6px; text-transform:uppercase;" id="lbl-route">
+          Rota Global (40 Paradas • 25 Horas)
         </div>
         <div class="stops-list" id="stops-list"></div>
       </div>
@@ -331,118 +355,149 @@
   </main>
 
   <script>
+    const FLIGHT_DURATION_SEC = 25 * 3600; // 25 horas reais como no Google Santa Tracker
+
     const I18N = {
       'pt-BR': {
         pageTitle: 'SantaRadar — lfdev',
         simStart: '🚀 Simular Voo',
-        simStop: '⏹ Parar Simulação',
-        countdownTitle: 'Contagem para o Natal',
-        flyingNow: '🎅 Trenó em Voo Oficial!',
+        simStop: '⏹ Encerrar Simulação',
+        countdownTitle: 'Decolagem em (24 Dez • 10:00 UTC)',
+        flyingNow: '🎅 Trenó em Voo Mundial (25h)!',
+        simRunning: '🛰️ Modo Simulação Panorâmica',
         locationLbl: 'Local Atual',
         nextLbl: 'Próxima Parada',
         giftsLbl: 'Presentes Entregues',
-        speedLbl: 'Velocidade',
+        etaLbl: 'Progresso (25 Horas)',
         centerBtn: '🎯 Centralizar no Trenó',
-        routeLbl: 'Rota Mundial',
+        routeLbl: 'Rota Mundial (40 Paradas)',
         northPole: 'Polo Norte (Base)'
       },
       'pt-PT': {
         pageTitle: 'SantaRadar — lfdev',
         simStart: '🚀 Simular Voo',
         simStop: '⏹ Parar Simulação',
-        countdownTitle: 'Contagem para o Natal',
-        flyingNow: '🎅 Trenó em Voo Oficial!',
+        countdownTitle: 'Descolagem em (24 Dez • 10:00 UTC)',
+        flyingNow: '🎅 Trenó em Voo Mundial (25h)!',
+        simRunning: '🛰️ Modo Simulação Panorâmica',
         locationLbl: 'Localização Atual',
         nextLbl: 'Próxima Paragem',
         giftsLbl: 'Prendas Entregues',
-        speedLbl: 'Velocidade',
+        etaLbl: 'Progresso (25 Horas)',
         centerBtn: '🎯 Centrar no Trenó',
-        routeLbl: 'Rota Mundial',
+        routeLbl: 'Rota Mundial (40 Paragens)',
         northPole: 'Polo Norte (Base)'
       },
       'en-US': {
         pageTitle: 'SantaRadar — lfdev',
         simStart: '🚀 Simulate Flight',
         simStop: '⏹ Stop Simulation',
-        countdownTitle: 'Christmas Countdown',
-        flyingNow: '🎅 Sleigh Airborne Now!',
+        countdownTitle: 'Takeoff In (Dec 24 • 10:00 UTC)',
+        flyingNow: '🎅 Sleigh Airborne (25h Global Run)!',
+        simRunning: '🛰️ Panoramic Simulation Mode',
         locationLbl: 'Current Location',
         nextLbl: 'Next Stop',
         giftsLbl: 'Gifts Delivered',
-        speedLbl: 'Sleigh Speed',
+        etaLbl: 'Flight Time (25h)',
         centerBtn: '🎯 Center on Sleigh',
-        routeLbl: 'Global Route',
+        routeLbl: 'Global Route (40 Stops)',
         northPole: 'North Pole HQ'
       },
       'en-GB': {
         pageTitle: 'SantaRadar — lfdev',
         simStart: '🚀 Simulate Flight',
         simStop: '⏹ Stop Simulation',
-        countdownTitle: 'Christmas Countdown',
-        flyingNow: '🎅 Sleigh Airborne Now!',
+        countdownTitle: 'Take-off In (24 Dec • 10:00 UTC)',
+        flyingNow: '🎅 Sleigh Airborne (25h Global Run)!',
+        simRunning: '🛰️ Panoramic Simulation Mode',
         locationLbl: 'Current Location',
         nextLbl: 'Next Stop',
         giftsLbl: 'Presents Delivered',
-        speedLbl: 'Sleigh Speed',
+        etaLbl: 'Flight Time (25h)',
         centerBtn: '🎯 Centre on Sleigh',
-        routeLbl: 'Global Route',
+        routeLbl: 'Global Route (40 Stops)',
         northPole: 'North Pole HQ'
       },
       'de': {
         pageTitle: 'SantaRadar — lfdev',
         simStart: '🚀 Flug simulieren',
         simStop: '⏹ Simulation stoppen',
-        countdownTitle: 'Weihnachts-Countdown',
-        flyingNow: '🎅 Schlitten in der Luft!',
+        countdownTitle: 'Start in (24. Dez • 10:00 UTC)',
+        flyingNow: '🎅 Schlitten weltweit unterwegs (25h)!',
+        simRunning: '🛰️ Panorama-Simulationsmodus',
         locationLbl: 'Aktueller Ort',
         nextLbl: 'Nächster Halt',
         giftsLbl: 'Geschenke verteilt',
-        speedLbl: 'Geschwindigkeit',
+        etaLbl: 'Flugzeit (25h)',
         centerBtn: '🎯 Schlitten zentrieren',
-        routeLbl: 'Weltroute',
+        routeLbl: 'Weltroute (40 Stationen)',
         northPole: 'Nordpol (Basis)'
       }
     };
 
+    // Rota completa de 25 horas seguindo os fusos horários de Leste a Oeste (estilo Google Santa Tracker)
     const ROUTE_STOPS = [
       { name: 'Polo Norte', lat: 84.0, lng: 0.0, gifts: 0 },
-      { name: 'Auckland, NZ', lat: -36.8485, lng: 174.7633, gifts: 320000000 },
-      { name: 'Sydney, AU', lat: -33.8688, lng: 151.2093, gifts: 680000000 },
-      { name: 'Tóquio, JP', lat: 35.6762, lng: 139.6503, gifts: 1450000000 },
-      { name: 'Seul, KR', lat: 37.5665, lng: 126.9780, gifts: 1920000000 },
-      { name: 'Pequim, CN', lat: 39.9042, lng: 116.4074, gifts: 2890000000 },
-      { name: 'Nova Délhi, IN', lat: 28.6139, lng: 77.2090, gifts: 3950000000 },
-      { name: 'Dubai, AE', lat: 25.2048, lng: 55.2708, gifts: 4410000000 },
-      { name: 'Moscou, RU', lat: 55.7558, lng: 37.6173, gifts: 4890000000 },
-      { name: 'Cairo, EG', lat: 30.0444, lng: 31.2357, gifts: 5320000000 },
-      { name: 'Berlim, DE', lat: 52.5200, lng: 13.4050, gifts: 5790000000 },
-      { name: 'Paris, FR', lat: 48.8566, lng: 2.3522, gifts: 6180000000 },
-      { name: 'Londres, UK', lat: 51.5074, lng: -0.1278, gifts: 6540000000 },
-      { name: 'Rio de Janeiro, BR', lat: -22.9068, lng: -43.1729, gifts: 7120000000 },
-      { name: 'Buenos Aires, AR', lat: -34.6037, lng: -58.3816, gifts: 7450000000 },
-      { name: 'Nova York, US', lat: 40.7128, lng: -74.0060, gifts: 7980000000 },
-      { name: 'Cidade do México, MX', lat: 19.4326, lng: -99.1332, gifts: 8340000000 },
-      { name: 'Los Angeles, US', lat: 34.0522, lng: -118.2437, gifts: 8790000000 },
-      { name: 'Honolulu, US', lat: 21.3069, lng: -157.8583, gifts: 9150000000 },
-      { name: 'Polo Norte', lat: 84.0, lng: 0.0, gifts: 9500000000 }
+      { name: 'Provideniya, RU', lat: 64.42, lng: -173.23, gifts: 85000000 },
+      { name: 'Suva, FJ', lat: -18.14, lng: 178.44, gifts: 210000000 },
+      { name: 'Auckland, NZ', lat: -36.85, lng: 174.76, gifts: 420000000 },
+      { name: 'Sydney, AU', lat: -33.87, lng: 151.21, gifts: 780000000 },
+      { name: 'Melbourne, AU', lat: -37.81, lng: 144.96, gifts: 1050000000 },
+      { name: 'Port Moresby, PG', lat: -9.44, lng: 147.18, gifts: 1290000000 },
+      { name: 'Tóquio, JP', lat: 35.68, lng: 139.65, gifts: 1750000000 },
+      { name: 'Seul, KR', lat: 37.57, lng: 126.98, gifts: 2120000000 },
+      { name: 'Manila, PH', lat: 14.60, lng: 120.98, gifts: 2580000000 },
+      { name: 'Pequim, CN', lat: 39.90, lng: 116.41, gifts: 3250000000 },
+      { name: 'Singapura, SG', lat: 1.35, lng: 103.82, gifts: 3680000000 },
+      { name: 'Jacarta, ID', lat: -6.21, lng: 106.85, gifts: 4120000000 },
+      { name: 'Bangkok, TH', lat: 13.76, lng: 100.50, gifts: 4490000000 },
+      { name: 'Daca, BD', lat: 23.81, lng: 90.41, gifts: 4880000000 },
+      { name: 'Nova Délhi, IN', lat: 28.61, lng: 77.21, gifts: 5450000000 },
+      { name: 'Mumbai, IN', lat: 19.08, lng: 72.88, gifts: 5820000000 },
+      { name: 'Dubai, AE', lat: 25.20, lng: 55.27, gifts: 6150000000 },
+      { name: 'Moscou, RU', lat: 55.76, lng: 37.62, gifts: 6490000000 },
+      { name: 'Istambul, TR', lat: 41.01, lng: 28.98, gifts: 6780000000 },
+      { name: 'Cairo, EG', lat: 30.04, lng: 31.24, gifts: 7050000000 },
+      { name: 'Joanesburgo, ZA', lat: -26.20, lng: 28.05, gifts: 7310000000 },
+      { name: 'Atenas, GR', lat: 37.98, lng: 23.73, gifts: 7520000000 },
+      { name: 'Berlim, DE', lat: 52.52, lng: 13.41, gifts: 7790000000 },
+      { name: 'Roma, IT', lat: 41.90, lng: 12.50, gifts: 7980000000 },
+      { name: 'Paris, FR', lat: 48.86, lng: 2.35, gifts: 8190000000 },
+      { name: 'Madri, ES', lat: 40.42, lng: -3.70, gifts: 8360000000 },
+      { name: 'Londres, UK', lat: 51.51, lng: -0.13, gifts: 8580000000 },
+      { name: 'Lisboa, PT', lat: 38.72, lng: -9.14, gifts: 8720000000 },
+      { name: 'Reykjavik, IS', lat: 64.15, lng: -21.94, gifts: 8810000000 },
+      { name: 'São Paulo, BR', lat: -23.55, lng: -46.63, gifts: 9120000000 },
+      { name: 'Rio de Janeiro, BR', lat: -22.91, lng: -43.17, gifts: 9340000000 },
+      { name: 'Buenos Aires, AR', lat: -34.60, lng: -58.38, gifts: 9560000000 },
+      { name: 'Santiago, CL', lat: -33.45, lng: -70.67, gifts: 9740000000 },
+      { name: 'Bogotá, CO', lat: 4.71, lng: -74.07, gifts: 9920000000 },
+      { name: 'Nova York, US', lat: 40.71, lng: -74.01, gifts: 10250000000 },
+      { name: 'Toronto, CA', lat: 43.65, lng: -79.38, gifts: 10440000000 },
+      { name: 'Cidade do México, MX', lat: 19.43, lng: -99.13, gifts: 10680000000 },
+      { name: 'Los Angeles, US', lat: 34.05, lng: -118.24, gifts: 10950000000 },
+      { name: 'Anchorage, US', lat: 61.22, lng: -149.90, gifts: 11120000000 },
+      { name: 'Honolulu, US', lat: 21.31, lng: -157.86, gifts: 11310000000 },
+      { name: 'Polo Norte', lat: 84.0, lng: 0.0, gifts: 11500000000 }
     ];
 
     const langSelect = document.getElementById('lang-select');
+    const speedSelect = document.getElementById('speed-select');
     const btnSim = document.getElementById('btn-sim');
     const stopsListEl = document.getElementById('stops-list');
+    const progressFill = document.getElementById('flight-progress');
 
     function t() {
       return I18N[langSelect.value] || I18N['pt-BR'];
     }
 
     const map = L.map('santa-map', {
-      center: [35, 10],
+      center: [30, 15],
       zoom: 2,
       minZoom: 2,
       worldCopyJump: true
     });
 
-    // OpenStreetMap gratuito sem chave de API + filtro escuro
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors | lfdev',
       className: 'dark-osm-tiles',
@@ -466,7 +521,7 @@
 
     ROUTE_STOPS.slice(1, -1).forEach(st => {
       L.circleMarker([st.lat, st.lng], {
-        radius: 5,
+        radius: 4,
         color: '#ef4444',
         fillColor: '#fbbf24',
         fillOpacity: 0.95
@@ -476,8 +531,16 @@
     });
 
     let simActive = false;
-    let simProgress = 0;
+    let simElapsedSec = 0;
+    let lastTickMs = Date.now();
     let followSleigh = true;
+
+    function formatFlightDuration(elapsedSec) {
+      const clamped = Math.max(0, Math.min(FLIGHT_DURATION_SEC, elapsedSec));
+      const h = Math.floor(clamped / 3600);
+      const m = Math.floor((clamped % 3600) / 60);
+      return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m / 25h`;
+    }
 
     function renderStopsList(activeIndex) {
       stopsListEl.innerHTML = ROUTE_STOPS.slice(0, -1)
@@ -494,12 +557,13 @@
         .join('');
     }
 
-    function updateTelemetry(progressFloat, isFlying) {
+    function updateTelemetryByRatio(ratio01, elapsedSec, isFlying) {
       const lang = t();
+      const clampedRatio = Math.max(0, Math.min(1, ratio01));
       const maxIdx = ROUTE_STOPS.length - 1;
-      const clamped = Math.max(0, Math.min(maxIdx, progressFloat));
-      const idx = Math.min(maxIdx - 1, Math.floor(clamped));
-      const frac = clamped - idx;
+      const exactPos = clampedRatio * maxIdx;
+      const idx = Math.min(maxIdx - 1, Math.floor(exactPos));
+      const frac = exactPos - idx;
 
       const from = ROUTE_STOPS[idx];
       const to = ROUTE_STOPS[idx + 1];
@@ -513,54 +577,67 @@
       trailCoords.push([lat, lng]);
       trailPolyline.setLatLngs(trailCoords);
 
-      if (followSleigh) {
-        map.panTo([lat, lng], { animate: true, duration: 0.4 });
+      if (followSleigh && isFlying) {
+        map.panTo([lat, lng], { animate: true, duration: 0.45 });
       }
 
       const currentGifts = Math.round(from.gifts + (to.gifts - from.gifts) * frac);
       document.getElementById('val-location').textContent = isFlying ? from.name : lang.northPole;
       document.getElementById('val-next').textContent = to.name;
       document.getElementById('val-gifts').textContent = currentGifts.toLocaleString(langSelect.value);
-      document.getElementById('val-speed').textContent = isFlying ? '10.450 km/h' : '0 km/h';
+      document.getElementById('val-eta').textContent = formatFlightDuration(elapsedSec);
+      progressFill.style.width = `${(clampedRatio * 100).toFixed(2)}%`;
 
       renderStopsList(idx);
     }
 
     function tickClock() {
-      const now = new Date();
-      const year = now.getFullYear();
-      const christmasEveStart = new Date(Date.UTC(year, 11, 24, 10, 0, 0));
-      const christmasDayEnd = new Date(Date.UTC(year, 11, 25, 11, 0, 0));
+      const nowMs = Date.now();
+      const deltaSec = (nowMs - lastTickMs) / 1000;
+      lastTickMs = nowMs;
+
+      const now = new Date(nowMs);
+      const year = now.getUTCFullYear();
+      const christmasEveStart = Date.UTC(year, 11, 24, 10, 0, 0); // 24 Dez 10:00 UTC
+      const christmasDayEnd = christmasEveStart + FLIGHT_DURATION_SEC * 1000; // +25h = 25 Dez 11:00 UTC
 
       const countdownEl = document.getElementById('val-countdown');
 
+      // 1. Modo Simulação (respeita escala 1x = 25h reais, 60x = 25min, 150x = 10min)
       if (simActive) {
-        simProgress += 0.035;
-        if (simProgress >= ROUTE_STOPS.length - 1) simProgress = 0;
-        countdownEl.textContent = t().flyingNow;
-        updateTelemetry(simProgress, true);
+        const speedMultiplier = Number(speedSelect.value) || 60;
+        simElapsedSec += deltaSec * speedMultiplier;
+        if (simElapsedSec >= FLIGHT_DURATION_SEC) {
+          simElapsedSec = 0;
+        }
+        const ratio = simElapsedSec / FLIGHT_DURATION_SEC;
+        countdownEl.textContent = t().simRunning;
+        updateTelemetryByRatio(ratio, simElapsedSec, true);
         return;
       }
 
-      if (now >= christmasEveStart && now <= christmasDayEnd) {
-        const ratio = (now - christmasEveStart) / (christmasDayEnd - christmasEveStart);
+      // 2. Voo Oficial em Tempo Real (25 horas exatas entre 24/Dez 10:00 UTC e 25/Dez 11:00 UTC)
+      if (nowMs >= christmasEveStart && nowMs <= christmasDayEnd) {
+        const elapsedRealSec = (nowMs - christmasEveStart) / 1000;
+        const ratio = elapsedRealSec / FLIGHT_DURATION_SEC;
         countdownEl.textContent = t().flyingNow;
-        updateTelemetry(ratio * (ROUTE_STOPS.length - 1), true);
+        updateTelemetryByRatio(ratio, elapsedRealSec, true);
         return;
       }
 
-      const target = now > christmasDayEnd
-        ? new Date(Date.UTC(year + 1, 11, 24, 10, 0, 0))
+      // 3. Contagem Regressiva até 24 de Dezembro às 10:00 UTC
+      const targetMs = nowMs > christmasDayEnd
+        ? Date.UTC(year + 1, 11, 24, 10, 0, 0)
         : christmasEveStart;
 
-      const diff = Math.max(0, target - now);
+      const diff = Math.max(0, targetMs - nowMs);
       const d = Math.floor(diff / 86400000);
       const h = Math.floor((diff % 86400000) / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
       const s = Math.floor((diff % 60000) / 1000);
 
       countdownEl.textContent = `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
-      updateTelemetry(0, false);
+      updateTelemetryByRatio(0, 0, false);
     }
 
     function applyTranslations() {
@@ -572,7 +649,7 @@
       document.getElementById('lbl-location').textContent = lang.locationLbl;
       document.getElementById('lbl-next').textContent = lang.nextLbl;
       document.getElementById('lbl-gifts').textContent = lang.giftsLbl;
-      document.getElementById('lbl-speed').textContent = lang.speedLbl;
+      document.getElementById('lbl-eta').textContent = lang.etaLbl;
       document.getElementById('btn-center').textContent = lang.centerBtn;
       document.getElementById('lbl-route').textContent = lang.routeLbl;
       tickClock();
@@ -582,7 +659,8 @@
       simActive = !simActive;
       btnSim.classList.toggle('active', simActive);
       if (simActive) {
-        simProgress = 0;
+        simElapsedSec = 0;
+        lastTickMs = Date.now();
         followSleigh = true;
         map.setZoom(3);
       }
@@ -602,7 +680,7 @@
     langSelect.addEventListener('change', applyTranslations);
 
     applyTranslations();
-    setInterval(tickClock, 350);
+    setInterval(tickClock, 500);
   </script>
 </body>
 </html>
